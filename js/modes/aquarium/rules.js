@@ -41,13 +41,13 @@ export const HELPERS = {
 export const PROTEIN = [10, 30, 50].map((pct) => ({ pct, price: pct * 10 }));
 export const ready = (f) => f.age >= LIFE.sea;                              // ครบอายุ รอผู้เล่นปล่อยกลับทะเล
 export const grown = (f) => Math.min(100, Math.floor((f.age / LIFE.sea) * 100 + 1e-6));
-/** ช่วงสอนเล่น โปรตีนครั้งแรกฟรี ใช้สิทธิ์ได้ครั้งเดียวต่อเซฟ แม้เปิดบทสอนซ้ำ */
-export const freeDose = (s) => !!s.tut && !s.tut.protein && !s.gift;
-export const doseCost = (s, p) => (freeDose(s) ? 0 : p.price);
+/** ช่วงสอนเล่น โปรตีน 10% ขวดแรกฟรี ใช้สิทธิ์ได้ครั้งเดียวต่อเซฟ แม้เปิดบทสอนซ้ำ */
+export const freeDose = (s, p) => p.pct === 10 && !!s.tut && !s.gift;
+export const doseCost = (s, p) => (freeDose(s, p) ? 0 : p.price);
 export function boost(s, id, pct) {
   const p = PROTEIN.find((x) => x.pct === pct), f = s.fish.find((x) => x.id === id);
   if (!p || !f || ready(f) || s.coins < doseCost(s, p)) return false;
-  s.coins -= doseCost(s, p); if (freeDose(s)) s.gift = 1; f.age = Math.min(LIFE.sea, f.age + (pct / 100) * LIFE.sea); return true;
+  s.coins -= doseCost(s, p); if (freeDose(s, p)) s.gift = 1; f.age = Math.min(LIFE.sea, f.age + (pct / 100) * LIFE.sea); return true;
 }
 /** บทเรียนที่กำลังสอน s.tut: null = ปิด, object = ทำอะไรไปแล้วบ้าง */
 export const LESSONS = ['draw', 'feed', 'coin', 'protein', 'grow', 'release'];

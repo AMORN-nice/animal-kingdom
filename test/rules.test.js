@@ -31,8 +31,8 @@ test('โปรตีนเร่งโต: ราคา 100 300 500 โตข�
   assert.equal(R.boost(s, 'a', 30), false); assert.equal(s.coins, 100); assert.equal(R.boost(s, 'a', 20), false); assert.equal(R.boost(s, 'x', 10), false);
   assert.ok(R.boost(s, 'a', 10)); assert.ok(R.ready(f)); assert.equal(f.age, R.LIFE.sea); s.coins = 99; assert.equal(R.boost(s, 'a', 10), false); assert.equal(s.coins, 99);
 });
-test('โปรตีนครั้งแรกในบทสอนฟรี ครั้งเดียวต่อเซฟ', () => {
-  const s = { ...R.newSave(), coins: 5 }; s.fish.push(R.newFish('a')); assert.ok(R.boost(s, 'a', 50)); assert.equal(s.coins, 5); assert.equal(R.grown(s.fish[0]), 50);
+test('โปรตีน 10% ขวดแรกในบทสอนฟรี ขนาดอื่นไม่ฟรี ครั้งเดียวต่อเซฟ', () => {
+  const s = { ...R.newSave(), coins: 5 }; s.fish.push(R.newFish('a')); for (const p of [30, 50]) assert.equal(R.boost(s, 'a', p), false); assert.ok(R.boost(s, 'a', 10)); assert.equal(s.coins, 5); assert.equal(R.grown(s.fish[0]), 10);
   assert.equal(R.boost(s, 'a', 10), false); s.tut = {}; assert.equal(R.boost(s, 'a', 10), false); // เปิดบทสอนซ้ำไม่ได้ฟรีอีก
   const t = { ...R.newSave(), coins: 5, tut: null }; t.fish.push(R.newFish('a')); assert.equal(R.boost(t, 'a', 10), false);
 });

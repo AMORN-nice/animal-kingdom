@@ -27,7 +27,7 @@ export function createCoach({ s, R, act, coins, tank, tag, place, onStop }) {
     else if (k === 'coin') say = onCoin() ? 'แตะเหรียญเพื่อเก็บ' : 'รอสักครู่ ปลากำลังจะให้เหรียญ';
     else if (k === 'protein') {
       const price = R.doseCost(s, R.PROTEIN[0]);
-      if (s.coins < price) { say = `เลี้ยงปลาและเก็บเหรียญให้ครบ ${price} ไว้ซื้อโปรตีนเร่งโต`; onCoin(); } else { say = price ? 'แตะตัวปลา แล้วเลือกโปรตีนเร่งโต' : 'แตะตัวปลา แล้วรับโปรตีนเร่งโต ครั้งแรกฟรี'; onFish(); }
+      if (s.coins < price) { say = `เลี้ยงปลาและเก็บเหรียญให้ครบ ${price} ไว้ซื้อโปรตีนเร่งโต`; onCoin(); } else { say = price ? 'แตะตัวปลา แล้วเลือกโปรตีนเร่งโต' : 'แตะตัวปลา แล้วรับโปรตีน 10% ขวดแรกฟรี'; onFish(); }
     } else if (k === 'grow') say = `เลี้ยงจนมีรูปเพชรขึ้นบนตัว ตอนนี้โตแล้ว ${Math.max(0, ...s.fish.map(R.grown))}%`;
     else if (k === 'release') say = 'ปลาพร้อมแล้ว แตะตัวที่มีรูปเพชร แล้วกดปล่อย';
     else if (k === 'end') { say = `ได้เพชรแล้ว สะสมครบ ${R.TIERS[s.tier + 1]?.gems ?? 0} เม็ด อัปเกรดตู้ได้ที่ร้านค้า`; if (s.tier + 1 >= R.TIERS.length) say = 'ได้เพชรแล้ว เก่งมาก'; btn = 'btn-shop'; }
