@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../js/modes/aquarium/rules.js';
+const live = (rarity) => { const f = R.newFish('a', 'x', 0, rarity), got = { young: 0, adult: 0, old: 0 };
+  for (let s = 0; s < 3600; s++) { if (f.full < 50) R.feed(f); const st = R.stage(f.age), e = R.tick(f, 1); got[st] += e.coin; if (e.leave) return { f, got }; } };
+test('อยู่ครบ 20 วันแล้วกลับทะเล วัยโตให้เหรียญต่อวันมากที่สุด', () => {
+  const { f, got } = live(0); assert.ok(Math.abs(f.age - 20) < 0.05);
+  const L = R.LIFE, y = got.young / L.adult, a = got.adult / (L.old - L.adult), o = got.old / (L.sea - L.old); assert.ok(a > y && a > o);
+});
+test('ยิ่งแรร์ยิ่งได้เหรียญและเพชรมากขึ้นทุกขั้น', () => {
+  let c = 0, g = 0; for (let r = 0; r < 5; r++) { const { got } = live(r), t = got.young + got.adult + got.old; assert.ok(t > c); c = t; assert.ok(R.RARITY[r].gems > g); g = R.RARITY[r].gems; }
+});
+test('ปลาหิวหยุดให้เหรียญ แต่ไม่ตาย', () => {
+  const f = R.newFish('a', 'x', 0); for (let s = 0; s < 400; s++) R.tick(f, 1);
+  assert.equal(f.full, 0); for (let s = 0; s < 300; s++) assert.equal(R.tick(f, 1).coin, 0);
+  R.feed(f); let c = 0; for (let s = 0; s < 20; s++) c += R.tick(f, 1).coin; assert.ok(c > 0);
+});
+test('เพชรได้เมื่ออยู่ครบอายุเท่านั้น และใช้อัปเกรดตู้', () => {
+  const s = R.newSave(), a = R.newFish('a', '', 0, 4), b = R.newFish('b', '', 0, 4); s.fish.push(a, b); b.age = R.LIFE.sea;
+  assert.equal(R.depart(s, 'a'), 0); assert.equal(R.depart(s, 'b'), 8); assert.equal(s.coins, 40);
+  assert.ok(R.upgrade(s)); assert.equal(s.gems, 4); assert.equal(s.tier, 1); assert.equal(R.upgrade(s), false);
+});
+test('วาดปลาเสียเหรียญ ตู้จำกัดจำนวน และเหรียญไม่ติดลบ', () => {
+  const s = R.newSave(); assert.ok(R.addFish(s, R.newFish('a'))); assert.equal(s.coins, 10);
+  assert.equal(R.addFish(s, R.newFish('b')), false); s.coins = 500; R.addFish(s, R.newFish('b')); R.addFish(s, R.newFish('c'));
+  assert.equal(R.addFish(s, R.newFish('d')), false); assert.equal(s.coins, 440);
+});
+test('ไม่มีทางตัน', () => {
+  const s = { ...R.newSave(), coins: 3, food: 0, fish: [] }; assert.ok(R.rescue(s)); assert.equal(s.food, 5); assert.equal(R.rescue(s), false);
+  assert.equal(R.fishPrice(s), 0); assert.ok(R.addFish(s, R.newFish('a'))); assert.equal(s.coins, 3); assert.equal(R.canDraw(s), false);
+});
+
+test('เครื่องให้อาหารเลี้ยงปลาได้ตามจำนวนที่บอก และรุ่นท็อปซื้ออาหารเอง', () => {
+  for (const [lv, n] of [[1, 3], [2, 8], [3, 15]]) {
+    const s = { ...R.newSave(), feeder: lv, food: 9999, coins: 0 }, m = {}, low = []; for (let i = 0; i < n; i++) s.fish.push({ ...R.newFish('f' + i), full: 40 + i * 4 });
+    for (let t = 0; t < 900; t++) { s.fish.forEach((f) => { f.full = Math.max(0, f.full - 100 / R.FULL_SECONDS); }); if (R.runFeeder(s, m, 1)) R.feed(s.fish.reduce((a, b) => (a.full < b.full ? a : b))); if (t > 300) low.push(Math.min(...s.fish.map((f) => f.full))); }
+    assert.ok(Math.min(...low) >= R.HUNGRY - 8, `รุ่น ${lv}: ${Math.min(...low)}`);
+  }
+  const s = { ...R.newSave(), feeder: 3, food: 0, coins: 10 }; s.fish.push({ ...R.newFish('a'), full: 10 });
+  assert.ok(R.runFeeder(s, {}, 1)); assert.equal(s.coins, 0); assert.equal(s.food, 9); s.feeder = 2; s.food = 0; s.coins = 99; assert.equal(R.runFeeder(s, {}, 1), false); assert.equal(s.coins, 99);
+});
+test('ซื้อเครื่องทีละขั้น ตัวช่วยซื้อได้ตัวละครั้ง ยิ่งแพงยิ่งเร็ว', () => {
+  const s = { ...R.newSave(), coins: 230 }; assert.ok(R.buyFeeder(s)); assert.ok(R.buyHelper(s, 'snail')); assert.equal(s.coins, 0); assert.equal(R.buyHelper(s, 'crab'), false); s.coins = 999; assert.equal(R.buyHelper(s, 'snail'), false); assert.equal(s.coins, 999);
+  const h = Object.values(R.HELPERS); for (let i = 1; i < h.length; i++) assert.ok(h[i].price > h[i - 1].price && h[i].speed > h[i - 1].speed);
+});
