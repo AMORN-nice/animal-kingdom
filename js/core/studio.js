@@ -282,6 +282,17 @@ function partsTray({ o, q, qa, board, zoom: lens }) {
   };
 }
 
+/** น้ำกับลำแสง */
+export function water(x, W, H, t) {
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#48bccb'); g.addColorStop(0.55, '#137f97'); g.addColorStop(1, '#0a5069');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = 0; i < 4; i++) { const u = W * (0.08 + i * 0.27) + Math.sin(t * 0.4 + i) * W * 0.02; x.beginPath(); x.moveTo(u, 0); x.lineTo(u + W * 0.09, 0); x.lineTo(u - W * 0.02, H); x.lineTo(u - W * 0.2, H); x.fill(); }
+}
+/** วาดสัตว์ให้ขยับตามท่า กลางพื้นที่ W x H */
+export function move(x, im, W, H, t, style) {
+  style === 6 ? drift(x, im, W, H, t) : style === 7 ? walk(x, im, W, H, t) : swim(x, im, W, H, t, style);
+}
 /** ตัวอย่าง 2 มิติ: ตัดภาพเป็นแถบแล้วเลื่อนแต่ละแถบเป็นคลื่น */
 function preview(c, art, styleOf, pick) {
   const x = c.getContext('2d'), still = calm(), t0 = performance.now();
@@ -292,17 +303,14 @@ function preview(c, art, styleOf, pick) {
     if (!W || !H) return;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const t = still ? 0.6 : (now - t0) / 1000, im = art(), style = styleOf?.(), floor = style === undefined || style === 7;
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#48bccb'); g.addColorStop(0.55, '#137f97'); g.addColorStop(1, '#0a5069');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,255,255,.07)';
-    for (let i = 0; i < 4; i++) { const u = W * (0.08 + i * 0.27) + Math.sin(t * 0.4 + i) * W * 0.02; x.beginPath(); x.moveTo(u, 0); x.lineTo(u + W * 0.09, 0); x.lineTo(u - W * 0.02, H); x.lineTo(u - W * 0.2, H); x.fill(); }
+    water(x, W, H, t);
     if (floor) { x.fillStyle = '#d9b98a'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H * 0.86); x.quadraticCurveTo(W * 0.4, H * 0.78, W, H * 0.87); x.lineTo(W, H); x.fill(); }
     if (style === 7) { x.fillStyle = '#b08d5c'; for (let i = 0; i < 9; i++) { const u = ((i * 0.618) % 1) * 1.1; x.beginPath(); x.ellipse((1.05 - ((u + t * 0.11) % 1.1)) * W, H * (0.9 + 0.08 * ((i * 0.37) % 1)), W * 0.012, H * 0.008, 0, 0, 7); x.fill(); } }
     else if (style !== undefined) { // ฟองไหลไปข้างหลัง ให้เห็นชัดว่าปลากำลังว่ายไปทางขวา
       x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5 * r;
       for (let i = 0; i < 14; i++) { const u = (i * 0.618) % 1, k = 0.12 + 0.1 * ((i * 0.37) % 1); const v = (i * 0.731) % 1; x.beginPath(); x.arc(style === 6 ? v * W : (1.05 - ((u + t * k) % 1.1)) * W, style === 6 ? (1.05 - ((u + t * k) % 1.1)) * H : (0.06 + 0.7 * v) * H, (2 + (i % 4) * 1.6) * r, 0, 7); x.stroke(); }
     }
-    style === 6 ? drift(x, im, W, H, t) : style === 7 ? walk(x, im, W, H, t) : style !== undefined ? swim(x, im, W, H, t, style) : stand(x, im, W, H, t, pick);
+    style === undefined ? stand(x, im, W, H, t, pick) : move(x, im, W, H, t, style);
   };
   raf = requestAnimationFrame(draw);
   return () => cancelAnimationFrame(raf);

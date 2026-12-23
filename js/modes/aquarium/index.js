@@ -364,7 +364,7 @@ export async function start() {
   function loop(now) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (document.querySelector('dialog[open]')) return; // เปิดหน้าต่างอยู่ เวลาในตู้หยุดรอ
+    if (document.querySelector('dialog[open]') || document.body.classList.contains('at-home')) return; // เปิดหน้าต่างหรืออยู่หน้าแรก เวลาในตู้หยุดรอ
     step(dt); paint(dt); hint();
     if ((auto += dt) > 5) { auto = 0; save(); }
   }
@@ -374,4 +374,5 @@ export async function start() {
   hud(); hint(); paint(0); $('loading').classList.add('done');
   if (new URLSearchParams(location.search).has('test') && location.hostname === 'localhost') window.__t = { crew, feeder, hire, mount, s, act, coins, pellets, props, tank, step, paint, hud, save, dims };
   else requestAnimationFrame(loop);
+  return { save };
 }

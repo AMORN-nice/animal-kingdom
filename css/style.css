@@ -239,3 +239,22 @@ dialog:focus{outline:none;box-shadow:none!important}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 /* จอแนวนอนที่เตี้ย: ถาดชิ้นส่วนเลื่อนข้างแถวเดียว ปุ่มแปะจะได้ไม่ตกขอบ */
 @media(orientation:landscape) and (min-height:640px) and (max-height:820px){.cats{flex-wrap:nowrap}.items{display:flex;flex-wrap:nowrap}.items button{width:92px}}
+
+/* หน้าแรก: ตู้วางบนชั้นไม้ ป้ายชื่อแขวนหน้าชั้น */
+#home{position:fixed;inset:0;z-index:5;display:grid;grid:auto minmax(0,1fr)/minmax(0,1fr);justify-items:center;gap:clamp(10px,3dvh,34px);padding:calc(clamp(14px,4dvh,44px) + var(--st)) calc(16px + var(--sr)) calc(14px + var(--sb)) calc(16px + var(--sl));background:#f3d9a8 radial-gradient(circle,#e9c98c 0 5px,#0000 6px) 0 0/54px 54px;overflow:hidden}
+body:not(.at-home) #home{display:none}.at-home #game{visibility:hidden}
+#home h1{display:flex;gap:6px;margin:0;font-size:clamp(28px,min(9.6vw,8.5dvh),72px);font-weight:700;line-height:1.75}
+#home h1 span{padding:0 .28em;border-radius:var(--cut);color:#fff;box-shadow:0 4px 0 #0000002e}
+#home h1 span:nth-child(1){background:#d5382a;rotate:-3deg}#home h1 span:nth-child(2){background:#0f7f97;rotate:2deg}#home h1 span:nth-child(3){background:#ffc21f;color:var(--ink);rotate:-1.5deg}#home h1 span:nth-child(4){background:#1c7f46;rotate:2.5deg}
+#modes{width:100%;container-type:size;display:grid;place-items:center}
+#modes section{width:min(100cqw,calc((100cqh - 88px)*1.45),900px);display:grid;justify-items:center}
+.tankcard{position:relative;width:88%;aspect-ratio:1.5;border:solid var(--hood);border-width:clamp(12px,3cqw,24px) 6px 10px;border-radius:12px 14px 5px 5px;overflow:hidden;background:var(--sea);transition:translate .12s}
+.tankcard::before{content:"";position:absolute;z-index:1;inset:0 3% auto;height:4px;border-radius:4px;background:#f2fdff;box-shadow:0 0 14px 3px #bff3ff}
+.tankcard canvas{display:block;width:100%;height:100%}
+.tankcard:active{translate:0 3px}
+.plate{position:relative;width:100%;display:flex;justify-content:center;align-items:center;gap:4px;padding:15px 8px 9px;border-radius:5px 5px 12px 12px;background:linear-gradient(#a8703a 0 9px,#0000 9px),repeating-linear-gradient(1deg,#c98f54 0 4px,#c3884c 4px 13px);box-shadow:0 10px 22px #6b411959}
+.plate b{padding:5px 18px;border-radius:var(--cut);background:var(--paper);font-size:clamp(19px,5.4cqw,28px);line-height:1.6;overflow-wrap:anywhere;text-align:center}
+.plate button{width:46px;height:46px;display:grid;place-items:center;border-radius:var(--cut);background:var(--paper);flex:none}.plate svg{width:28px;height:28px}
+.sheet form{display:grid;gap:14px;padding:6px 20px 20px}.sheet form .btn{justify-self:end}
+#btn-home{position:relative;width:42px;padding:0;justify-content:center}#btn-home::before{content:"";position:absolute;inset:-6px -4px}
+#plate{position:absolute;left:10px;top:12px;max-width:calc(100% - 20px);padding:2px 12px;border-radius:var(--cut);background:#fffdf6e0;font-size:14px;font-weight:700;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plate:empty{display:none}
