@@ -186,7 +186,7 @@ void main(){
   vec4 w=modelMatrix*vec4(p*uLen,1.); vP=w.xyz; vN=mat3(modelMatrix)*n;
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
-export const ART_F = COMMON + /* glsl */`uniform sampler2D uMap; uniform float uFade; varying vec2 vUv; varying vec3 vP,vN;
+export const ART_F = COMMON + /* glsl */`uniform sampler2D uMap; uniform float uFade,uRain; varying vec2 vUv; varying vec3 vP,vN;
 void main(){
   vec4 t=texture2D(uMap,vUv); float a=clamp((t.a-.5)/max(fwidth(t.a),.0001)+.5,0.,1.);
   if(a<.06||h21(gl_FragCoord.xy)>uFade)discard;
@@ -196,6 +196,7 @@ void main(){
   float rim=pow(1.-abs(dot(n,V)),3.);
   vec3 light=vec3(.50,.60,.62)*.62+vec3(1.,.98,.92)*wrap*.92*lamp(vP)+caustic(vP)*(.22+.78*max(n.y,0.)+.25*wrap)*.62;
   vec3 c=alb*light+vec3(.8,.95,1.)*(sp*.22+rim*.05)*lamp(vP);
+  if(uRain>0.){ vec3 r=pow(.5+.5*cos(6.283*(vUv.x*1.1+vUv.y*.5-uT*.28+vec3(0.,.33,.67))),vec3(1.6)); float lum=dot(c,vec3(.3,.55,.15)); c=mix(c,r*(.12+lum*1.7),.6)+r*(.5*rim+.35*sp)*uRain; } // เหลือบรุ้ง ยังเห็นลายเดิม
   float d=max(0.,-vP.z)/uD; c*=exp(-d*vec3(.40,.10,.08));
   c=mix(waterCol(vP),c,exp(-d*.42));
   gl_FragColor=vec4(tone(c),a);
@@ -248,6 +249,13 @@ void main(){
   float top=smoothstep(.2,-1.,q.y);
   vec3 c=vec3(.6,.9,.95)*(rim*(.35+.5*top))+vec3(1.)*hi*.85+waterCol(vP)*.15; float a=clamp(rim*.65+hi*.9+.07,0.,1.);
   gl_FragColor=vec4(tone(c*lamp(vP)),a*exp(vP.z/uD*.7));
+}`;
+export const SPARK_F = COMMON + /* glsl */`varying float vK; varying vec3 vP;
+void main(){ // vK 0-1 = ดาวทอง, 1-2 = ประกายลาวา ส่วนทศนิยมคืออายุที่เหลือ
+  vec2 q=gl_PointCoord*2.-1.; float ember=step(1.,vK), k=fract(vK), r=length(q);
+  float star=1.-smoothstep(.72,.86,pow(abs(q.x),.62)+pow(abs(q.y),.62)), dot_=smoothstep(1.,0.,r);
+  vec3 c=mix(vec3(1.,.62,.05)+smoothstep(.3,0.,r)*vec3(.2,.5,.5),vec3(1.6,.55,.1)+smoothstep(.35,0.,r),ember); float a=mix(star,dot_,ember)*smoothstep(0.,.35,k);
+  gl_FragColor=vec4(tone(c),clamp(a,0.,1.));
 }`;
 export const DUST_F = COMMON + /* glsl */`varying float vK; varying vec3 vP;
 void main(){ float r=length(gl_PointCoord*2.-1.); gl_FragColor=vec4(vec3(.75,.92,.9),smoothstep(1.,.0,r)*.26*vK*lamp(vP)); }`;

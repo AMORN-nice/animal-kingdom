@@ -25,11 +25,16 @@ test('ปลาครบอายุรออยู่ในตู้จนก�
   for (let i = 0; i < 600; i++) assert.deepEqual(R.tick(f, 1), { coin: 0, ready: true });
   assert.equal(f.full, 60); assert.equal(R.grown(f), 100); assert.equal(R.depart(s, 'a'), 3);
 });
-test('โปรตีนเร่งโต: ราคาเท่ากับ % โตขึ้นตาม % ไม่เกินเต็มอายุ', () => {
-  const s = { ...R.newSave(), coins: 100 }, f = R.newFish('a'); s.fish.push(f);
-  let g = 0, c = 100; for (const p of [10, 30, 50]) { assert.ok(R.boost(s, 'a', p)); g += p; c -= p; assert.equal(R.grown(f), g); assert.equal(s.coins, c); }
-  assert.equal(R.boost(s, 'a', 30), false); assert.equal(s.coins, 10); assert.equal(R.boost(s, 'a', 20), false); assert.equal(R.boost(s, 'x', 10), false);
+test('โปรตีนเร่งโต: ราคา 100 300 500 โตขึ้นตาม % ไม่เกินเต็มอายุ', () => {
+  const s = { ...R.newSave(), coins: 1000 }, f = R.newFish('a'); s.fish.push(f);
+  let g = 0, c = 1000; for (const p of [10, 30, 50]) { assert.ok(R.boost(s, 'a', p)); g += p; c -= p * 10; assert.equal(R.grown(f), g); assert.equal(s.coins, c); }
+  assert.equal(R.boost(s, 'a', 30), false); assert.equal(s.coins, 100); assert.equal(R.boost(s, 'a', 20), false); assert.equal(R.boost(s, 'x', 10), false);
   assert.ok(R.boost(s, 'a', 10)); assert.ok(R.ready(f)); assert.equal(f.age, R.LIFE.sea); s.coins = 99; assert.equal(R.boost(s, 'a', 10), false); assert.equal(s.coins, 99);
+});
+test('ของแต่งพิเศษซื้อได้ชิ้นละครั้ง เอฟเฟกต์ซื้อให้ปลาทีละตัว เหรียญไม่ติดลบ', () => {
+  const s = { ...R.newSave(), coins: 1100 }; assert.ok(R.buyShow(s, 'clam')); assert.equal(R.buyShow(s, 'clam'), false); assert.ok(R.buyShow(s, 'chest')); assert.equal(s.coins, 0); assert.equal(R.buyShow(s, 'castle'), false);
+  s.fish.push(R.newFish('a'), R.newFish('b')); s.coins = 700; assert.ok(R.buyAura(s, 'a', 'star')); assert.equal(R.buyAura(s, 'a', 'star'), false); assert.equal(s.coins, 200);
+  assert.ok(R.buyAura(s, 'b', 'bubble')); assert.equal(R.buyAura(s, 'a', 'bubble'), false); assert.equal(R.buyAura(s, 'x', 'bubble'), false); assert.equal(s.coins, 50); assert.equal(s.fish[0].aura, 'star');
 });
 test('สอนเล่นเดินตามลำดับจนได้เพชร และไม่ค้างเมื่อปลาหมดตู้', () => {
   const s = R.newSave(); assert.equal(R.lesson(s), 'draw'); R.addFish(s, R.newFish('a'));

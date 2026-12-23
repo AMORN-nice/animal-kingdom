@@ -7,6 +7,7 @@ import { drawPart } from './parts.js';
 import { KINDS, demo } from './kinds.js';
 import { openShop, openBook, openFishCard, openPicker, openHow } from './panels.js';
 import { createCoach } from './coach.js';
+import { CYCLE } from './shows.js';
 import { openStudio } from '../../core/studio.js';
 import { flipped, loadCanvas, recut } from '../../core/sticker.js';
 import { store, persistent } from '../../core/store.js';
@@ -193,6 +194,46 @@ export async function start() {
     if (got) { for (let i = coins.length; i--;) if (coins[i].got) coins.splice(i, 1); hud(); }
   }
 
+  // ---- ของแต่งพิเศษที่ซื้อจากร้าน ----
+  const stand = new Map();
+  const stage = (k) => {
+    const spec = R.SHOWS[k], at = s.shows[k]; let o = stand.get(k); if (!at?.out) return;
+    if (!o) stand.set(k, o = { k, spec, at, g: tank.addMachine('show:' + k, k), p: rnd(0, 6), fizz: 0 });
+    const { g } = o; g.size = spec.size * gauge(); if (spec.swims) return cruise(o, 0);
+    g.pos.set(at.u * dims.W, 0, -at.w * dims.D); g.pos.y = tank.floorY(g.pos.x, g.pos.z) - 0.02 * g.size; g.yaw = -at.u * 0.7;
+  };
+  const cruise = (o, dt) => { // เรือดำน้ำแล่นวนรอบตู้
+    const a = o.p * 0.16, { g } = o; g.pos.set(Math.sin(a) * 0.33 * dims.W, (0.56 + 0.05 * Math.sin(o.p * 0.5)) * dims.H, (-0.55 + 0.25 * Math.cos(a)) * dims.D);
+    const to = Math.cos(a) > 0 ? 0 : Math.PI; g.yaw += (to - g.yaw) * (dt ? Math.min(1, dt * 1.3) : 1); g.pitch = 0.05 * Math.cos(o.p * 0.5);
+  };
+  const freeSpot = () => { // สุ่มหลายจุด เลือกจุดที่ห่างชิ้นอื่นที่สุด
+    const used = [...stand.values()].filter((o) => !o.spec.swims).map((o) => o.at), room = (c) => Math.min(9, ...used.map((o) => Math.hypot(o.u - c.u, (o.w - c.w) * 0.5)));
+    return Array.from({ length: 16 }, () => ({ u: rnd(-0.32, 0.32), w: rnd(0.2, 0.7) })).reduce((a, c) => (room(c) > room(a) ? c : a));
+  };
+  const unstage = (k) => { tank.removeMachine('show:' + k); stand.delete(k); };
+  function perform(dt) {
+    for (const o of stand.values()) {
+      const { g, k } = o, was = o.p % CYCLE; o.p += dt; g.phase = o.p; o.fizz -= dt; const now = o.p % CYCLE, at = (y, x = 0) => ({ x: g.pos.x + x, y: g.pos.y + y * g.size, z: g.pos.z + 0.1 * g.size });
+      if (k === 'sub') { cruise(o, dt); if (o.fizz < 0) { o.fizz = 0.22; tank.bubble(at(0.3, -Math.cos(g.yaw) * 0.55 * g.size), 0.08 * g.size); } }
+      else if (k === 'clam' || k === 'chest') { if (was < 1.4 && now >= 1.4) tank.burst(at(0.5), k === 'chest' ? 30 : 16); }
+      else if (k === 'volcano' && o.fizz < 0) { const hot = now < 2.6; o.fizz = hot ? 0.035 : 0.3; if (hot) tank.spark(at(0.6), 0.08 * g.size, true); if (!hot || Math.random() < 0.3) tank.bubble(at(0.62), 0.12 * g.size); }
+    }
+    for (const o of act.values()) {
+      const a = o.f.aura; o.g.rain = a === 'rainbow'; if (!a || a === 'rainbow' || (o.fx = (o.fx ?? 0) - dt) > 0) continue;
+      const r = 0.5 * o.g.scale * o.g.len; if (a === 'star') { o.fx = 0.09; tank.spark(o.g.pos, r * 1.15); } else { o.fx = 0.09; tank.bubble({ x: o.g.pos.x, y: o.g.pos.y, z: o.g.pos.z + 0.4 * r }, r * 2, 2.8); }
+    }
+  }
+  const hitShow = (x, y) => {
+    let best = null;
+    for (const o of stand.values()) { const p = tank.project(o.g.pos), h = o.g.size * o.spec.tall * p.s, w = o.g.size * p.s; if (Math.abs(p.x - x) < Math.max(24, w * 0.45) && y < p.y + 10 && y > p.y - h && (!best || o.g.pos.z > best.g.pos.z)) best = o; }
+    return best;
+  };
+  const showCard = (o) => {
+    const dlg = openDialog({ label: o.spec.name, html: `${sheetHead(o.spec.name)}<div><div class="fishpic"><img alt="" src="${photo(o.k)}"></div><p style="margin:12px 0">${o.spec.swims ? 'แล่นรอบตู้เอง' : 'ลากในตู้เพื่อย้ายที่ได้'} เก็บแล้วหยิบมาวางใหม่ได้ฟรีที่ร้านค้า</p><div class="row"><button class="btn" data-off>เก็บไว้ก่อน</button></div></div>` });
+    dlg.el.querySelector('[data-x]').onclick = () => dlg.close();
+    dlg.el.querySelector('[data-off]').onclick = () => { dlg.close(); o.at.out = false; unstage(o.k); save(); };
+  };
+
   // ---- ของแต่งตู้ ----
   const seat = (d) => { const g = props.get(d.id); g.pos.set(d.u * dims.W, 0, -d.w * dims.D); g.pos.y = tank.floorY(g.pos.x, g.pos.z); g.size = DECOR_H[d.size] * dims.H * Math.min(1, dims.W / dims.H / 0.8 + 0.2); g.sway = d.sway; };
   const putDecor = (d, canvas) => { props.set(d.id, tank.addDecor(d.id, canvas)); seat(d); };
@@ -245,23 +286,26 @@ export async function start() {
     try { cv.setPointerCapture(e.pointerId); } catch {}
     if (ptr.got) return;
     if (feeding) { sprinkle(x, y); ptr.fed = true; return; }
-    ptr.fish = hitFish(x, y); if (!ptr.fish) ptr.decor = hitDecor(x, y);
+    ptr.fish = hitFish(x, y); if (ptr.fish) return;
+    ptr.decor = hitDecor(x, y); const w = hitShow(x, y); if (w && (!ptr.decor || w.at.w < ptr.decor.w)) { ptr.show = w; ptr.decor = null; } // หยิบชิ้นที่อยู่หน้ากว่า
   });
   cv.addEventListener('pointermove', (e) => {
     if (e.pointerId !== ptr?.id) return;
     const [x, y] = at(e); if (Math.hypot(x - ptr.x, y - ptr.y) > 10) ptr.moved = true;
     if (!ptr.moved || ptr.fed) return;
-    if (ptr.decor) { // ลากซ้ายขวา และลากขึ้นเพื่อดันไปด้านหลัง
-      const d = ptr.decor, r = cv.getBoundingClientRect(); ptr.w0 ??= d.w; d.w = clamp(ptr.w0 - ((y - ptr.y) / r.height) * 2.2, 0.08, 0.88);
-      d.u = clamp(tank.unproject(x, y, -d.w * dims.D).x / dims.W, -0.45, 0.45); seat(d);
+    if (ptr.show?.spec.swims) return;
+    if (ptr.decor || ptr.show) { // ลากซ้ายขวา และลากขึ้นเพื่อดันไปด้านหลัง
+      const d = ptr.decor ?? ptr.show.at, r = cv.getBoundingClientRect(); ptr.w0 ??= d.w; d.w = clamp(ptr.w0 - ((y - ptr.y) / r.height) * 2.2, 0.08, 0.88);
+      d.u = clamp(tank.unproject(x, y, -d.w * dims.D).x / dims.W, -0.45, 0.45); ptr.decor ? seat(d) : stage(ptr.show.k);
     } else grab(x, y);
   });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, (e) => {
     if (e.pointerId !== ptr?.id) return; const p = ptr; ptr = null;
-    if (p.decor && p.moved) return save();
+    if ((p.decor || p.show) && p.moved) return save();
     if (n !== 'pointerup' || p.moved || p.got || p.fed) return;
     if (p.fish) { const f = p.fish.f; openFishCard(f, imgs.get(f.id), R, { coins: s.coins, onProtein: (pct) => grow(f.id, pct), onRelease: () => farewell(act.get(f.id)), onTurn: () => turnFish(f) }); }
     else if (p.decor) decorCard(p.decor);
+    else if (p.show) showCard(p.show);
   });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -309,15 +353,20 @@ export async function start() {
     onFood: () => { if (R.buyFood(s)) { hud(); save(); } },
     onFeeder: () => { if (R.buyFeeder(s)) { mount(); feeder.g.go = 1; hud(); save(); toast(`ติดตั้ง${R.FEEDERS[s.feeder].name}แล้ว`); } },
     onHelper: (k) => { if (R.buyHelper(s, k)) { hire(k); hud(); save(); toast(`${R.HELPERS[k].name}มาช่วยเก็บเหรียญแล้ว`); } },
-    onProtein: (pct) => { const l = s.fish.filter((f) => !R.ready(f) && !act.get(f.id)?.bye); if (l.length) openPicker(l, imgs, R, pct, (id) => grow(id, pct)); },
-    photo: (k) => { if (!pics.has(k)) pics.set(k, tank.photo(k)); return pics.get(k); },
+    onProtein: (pct) => { const l = s.fish.filter((f) => !R.ready(f) && !act.get(f.id)?.bye); if (l.length) openPicker(l, imgs, `ให้โปรตีน ${pct}% กับตัวไหน`, (f) => `โตแล้ว ${R.grown(f)}%`, (id) => grow(id, pct)); },
+    onShow: (k) => {
+      if (s.shows[k]) s.shows[k].out = true; else if (!R.buyShow(s, k, freeSpot())) return;
+      stage(k); const { g } = stand.get(k); tank.burst({ x: g.pos.x, y: g.pos.y + g.size * 0.4, z: g.pos.z }, 40); hud(); save(); toast(R.SHOWS[k].swims ? `${R.SHOWS[k].name}ออกแล่นแล้ว` : `วาง${R.SHOWS[k].name}แล้ว ลากเพื่อย้ายที่ได้`);
+    },
+    onAura: (k) => { const l = s.fish.filter((f) => f.aura !== k && !act.get(f.id)?.bye); if (!l.length) return toast(`ปลาทุกตัวมี${R.AURAS[k].name}แล้ว`); openPicker(l, imgs, `ใส่${R.AURAS[k].name}ให้ตัวไหน`, (f) => (f.aura ? `เปลี่ยนแทน${R.AURAS[f.aura].name}` : 'ยังไม่มีเอฟเฟกต์'), (id) => { if (R.buyAura(s, id, k)) { tank.burst(act.get(id).g.pos, 26); hud(); save(); toast(`ใส่${R.AURAS[k].name}แล้ว`); } }); },
+    photo,
     onUpgrade: () => { if (!R.upgrade(s)) return; tank.build(s.tier, R.TIERS[s.tier].size); relayout(); hud(); save(); toast(`ได้${R.TIERS[s.tier].name}แล้ว เลี้ยงปลาได้ ${R.TIERS[s.tier].fish} ตัว`, 4000); },
   }); };
   $('btn-book').onclick = async () => { setFeeding(false); openBook((await db.all('book:').catch(() => [])) ?? [], R); };
 
-  const pics = new Map();
+  const pics = new Map(), photo = (k) => { if (!pics.has(k)) pics.set(k, tank.photo(k)); return pics.get(k); };
   function relayout() {
-    for (const [k, h] of [...crew]) { tank.removeMachine(k); crew.delete(h.k); hire(k); } mount();
+    for (const [k, h] of [...crew]) { tank.removeMachine(k); crew.delete(h.k); hire(k); } mount(); [...stand.keys()].forEach(stage);
     for (const d of s.decor) if (props.has(d.id)) seat(d);
     for (const o of act.values()) { spot(o); o.g.pos.set(o.goal.x, o.goal.y, o.goal.z); spot(o); o.fall = 0; }
     const v = coins.splice(0).map((c) => c.value); v.forEach((x) => addCoin(x)); pellets.length = 0;
@@ -343,7 +392,7 @@ export async function start() {
     imgs.set(d.id, im); putDecor(d, await loadCanvas(im));
   }
   s.loose.forEach((v) => addCoin(v));
-  s.helpers.forEach(hire); mount();
+  s.helpers.forEach(hire); mount(); Object.keys(s.shows).forEach(stage);
   navigator.storage?.persist?.().catch(() => {});
   if (!persistent) toast('เบราว์เซอร์นี้เซฟเกมไม่ได้ ปลาจะหายเมื่อปิดหน้าเว็บ', 5000);
 
@@ -362,7 +411,7 @@ export async function start() {
       o.say = say;
       if (o.tag) { const p = tank.project(o.g.pos); const w = o.tag.offsetWidth; const x = clamp(p.x - w / 2, 6, $('tags').clientWidth - w - 6), y = Math.max(coach.bottom(), p.y - o.g.h * o.g.scale * p.s - (say === 'ready' ? 40 : 50)); place(o.tag, x, y); o.tagAt = [x + w / 2, y + 26]; }
     }
-    work(dt);
+    work(dt); perform(dt);
     for (const c of coins) if (c.pull) continue; else if (c.rest) c.rot += (Math.round(c.rot / Math.PI) * Math.PI - c.rot) * Math.min(1, dt * 2.5) * (Math.abs(Math.sin(c.rot)) > 0.5 ? 1 : 0); else {
       const y = tank.floorY(c.pos.x, c.pos.z) + 0.045 * dims.H; c.pos.y -= dt * dims.H * 0.16; c.pos.x = clamp(c.pos.x + Math.sin(t * 3 + c.rot * 9) * dt * 0.12, -0.45 * dims.W, 0.45 * dims.W);
       if (c.pos.y <= y) { c.pos.y = y; c.rest = true; } else c.rot += dt * 2.2;
@@ -387,7 +436,7 @@ export async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   addEventListener('pagehide', save);
   hud(); hint(); paint(0); $('loading').classList.add('done');
-  if (new URLSearchParams(location.search).has('test') && location.hostname === 'localhost') window.__t = { hint, crew, feeder, hire, mount, s, act, coins, pellets, props, tank, step, paint, hud, save, dims };
+  if (new URLSearchParams(location.search).has('test') && location.hostname === 'localhost') window.__t = { hint, stand, stage, crew, feeder, hire, mount, s, act, coins, pellets, props, tank, step, paint, hud, save, dims };
   else requestAnimationFrame(loop);
   return { save };
 }

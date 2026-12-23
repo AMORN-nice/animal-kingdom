@@ -5,7 +5,7 @@ import * as S from './shaders.js';
 import { makeMachine } from './machines.js';
 import { layout, bladeGeometry, rockGeometry, branchGeometry, noise, rng } from './plants.js';
 
-const FOV = 36, MAXB = 240, MAXC = 48, MAXP = 80;
+const FOV = 36, MAXB = 240, MAXC = 48, MAXP = 80, MAXS = 220;
 
 function grainTexture() {
   const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
@@ -61,6 +61,7 @@ export function createTank(canvas) {
     surf: mat(S.FLAT_V, S.SURF_F, { uRefl: { value: rRT.texture }, uRM: { value: new T.Matrix4() } }, { side: T.DoubleSide }),
     air: mat(S.FLAT_V, S.AIR_F, {}, { transparent: true, depthTest: false }),
     bub: mat(S.DOT_V, S.BUB_F, { uPx: { value: 1 } }, { transparent: true, depthWrite: false }),
+    spark: mat(S.DOT_V, S.SPARK_F, { uPx: { value: 1 } }, { transparent: true, depthWrite: false }),
     dust: mat(S.DOT_V, S.DUST_F, { uPx: { value: 1 } }, { transparent: true, depthWrite: false }),
     coin: mat(S.COIN_V, S.COIN_F), pel: mat(S.COIN_V, S.PEL_F),
   };
@@ -81,6 +82,15 @@ export function createTank(canvas) {
   let nextB = 0, airT = 0;
   const spawn = (x, y, z, s) => { const b = bubs[nextB]; nextB = (nextB + 1) % MAXB; Object.assign(b, { x, y, z, s, p: Math.random() * 6.28, d: 0 }); };
 
+  // ประกายดาวและลาวา
+  const spk = dots(MAXS), spks = Array.from({ length: MAXS }, () => ({ k: 0 })), spkM = new T.Points(spk, M.spark); spkM.frustumCulled = false; spkM.renderOrder = 7; scene.add(spkM); let nextS = 0;
+  const spark = (p, r, ember) => { const o = spks[nextS]; nextS = (nextS + 1) % MAXS; const a = Math.random() * 6.28, q = r * Math.sqrt(Math.random()), H = dims.H; Object.assign(o, { x: p.x + Math.cos(a) * q, y: p.y + Math.sin(a) * q * (ember ? 0.2 : 0.7), z: p.z + (ember ? Math.sin(a) * q : r * 0.35), k: 1, ember: !!ember, s: H * (ember ? 0.008 + Math.random() * 0.009 : 0.03 + Math.random() * 0.03), vx: (Math.random() - 0.5) * H * (ember ? 0.16 : 0.02), vy: ember ? H * (0.2 + Math.random() * 0.18) : -H * 0.025 }); };
+  function moveSparks(dt) {
+    const p = spk.attributes.position, s = spk.attributes.aS, q = spk.attributes.aK;
+    spks.forEach((o, i) => { if (o.k > 0) { o.k -= dt / (o.ember ? 1.7 : 1.3); o.x += o.vx * dt; o.y += o.vy * dt; if (o.ember) o.vy -= dims.H * 0.2 * dt; p.setXYZ(i, o.x, o.y, o.z); q.setX(i, Math.max(0.001, Math.min(0.999, o.k)) + (o.ember ? 1 : 0)); } s.setX(i, o.k > 0 ? o.s : 0); });
+    p.needsUpdate = s.needsUpdate = q.needsUpdate = true;
+  }
+
   const coinG = new T.LatheGeometry([[0, -0.09], [0.86, -0.09], [0.9, -0.13], [0.97, -0.12], [1, -0.07], [1, 0.07], [0.97, 0.12], [0.9, 0.13], [0.86, 0.09], [0, 0.09]].map((a) => new T.Vector2(...a)), 40).rotateX(Math.PI / 2);
   const coins = new T.InstancedMesh(coinG, M.coin, MAXC), pels = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), M.pel, MAXP);
   coins.count = pels.count = 0; coins.frustumCulled = pels.frustumCulled = false; scene.add(coins, pels);
@@ -89,7 +99,7 @@ export function createTank(canvas) {
   const fish = new Map(), decor = new Map();
   function art(image, amount, bottom) {
     const { g, asp } = artGeometry(image, amount, bottom), t = new T.CanvasTexture(image); t.anisotropy = 4; t.premultiplyAlpha = true;
-    const m = mat(S.ART_V, S.ART_F, { uMap: { value: t }, uPh: { value: 0 }, uTurn: { value: 0 }, uLen: { value: 1 }, uFade: { value: 1 }, uAsp: { value: asp }, uGo: { value: 0 }, uStyle: { value: 0 }, uSeedA: { value: Math.random() * 6 } }, { side: T.DoubleSide, alphaToCoverage: true });
+    const m = mat(S.ART_V, S.ART_F, { uMap: { value: t }, uPh: { value: 0 }, uTurn: { value: 0 }, uLen: { value: 1 }, uFade: { value: 1 }, uRain: { value: 0 }, uAsp: { value: asp }, uGo: { value: 0 }, uStyle: { value: 0 }, uSeedA: { value: Math.random() * 6 } }, { side: T.DoubleSide, alphaToCoverage: true });
     const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); return { mesh, asp, u: m.uniforms };
   }
   const drop = (map, id) => { const o = map.get(id); if (!o) return; scene.remove(o.mesh); o.mesh.geometry.dispose(); o.u.uMap.value.dispose(); o.mesh.material.dispose(); map.delete(id); };
@@ -103,7 +113,8 @@ export function createTank(canvas) {
     const n = 240, rt = new T.WebGLRenderTarget(n, n, { samples: 4 }), sc = new T.Scene(), m = makeMachine(kind, U), hang = kind.startsWith('feeder');
     const g = new T.Group(); g.add(m.root); m.root.rotation.y = kind === 'crab' ? 0.25 : -0.55; m.animate(1, 0); sc.add(g);
     const k = dims.H * 0.3; g.scale.setScalar(k); g.position.set(0, dims.H * 0.55, 0);
-    const s = k * (hang ? 0.44 : kind === 'crab' ? 0.72 : 0.62), cy = g.position.y + k * (hang ? -0.36 : kind === 'octopus' ? 0.5 : kind === 'robot' ? 0.5 : 0.36), c = new T.OrthographicCamera(-s, s, s, -s, 0.1, 50);
+    const show = { clam: [0.6, 0.3], chest: [0.68, 0.42], castle: [0.68, 0.5], volcano: [0.6, 0.27], sub: [0.6, 0.42] }[kind]; if (show) { m.animate(3, 0); m.root.rotation.y = { sub: -0.4, clam: 0.3, chest: -0.35 }[kind] ?? 0.15; }
+    const s = k * (show ? show[0] : hang ? 0.44 : kind === 'crab' ? 0.72 : 0.62), cy = g.position.y + k * (show ? show[1] : hang ? -0.36 : kind === 'octopus' ? 0.5 : kind === 'robot' ? 0.5 : 0.36), c = new T.OrthographicCamera(-s, s, s, -s, 0.1, 50);
     c.position.set(0, cy + k * 0.8, dims.H * 2); c.lookAt(0, cy, 0); gl.setRenderTarget(rt); gl.setClearColor(0, 0); gl.clear(); gl.render(sc, c);
     const px = new Uint8Array(n * n * 4); gl.readRenderTargetPixels(rt, 0, 0, n, n, px); gl.setRenderTarget(null); gl.setClearColor(0, 1); m.dispose(); rt.dispose();
     const o = document.createElement('canvas'); o.width = o.height = n; const x = o.getContext('2d'), im = x.createImageData(n, n);
@@ -159,7 +170,7 @@ export function createTank(canvas) {
   function applySize() {
     gl.setPixelRatio(dpr); gl.setSize(css.w, css.h, false);
     const a = css.w / css.h; rRT.setSize(Math.round(a > 1 ? 640 : 640 * a), Math.round(a > 1 ? 640 / a : 640));
-    M.bub.uniforms.uPx.value = M.dust.uniforms.uPx.value = (css.h * dpr) / (2 * Math.tan((FOV * Math.PI) / 360));
+    M.bub.uniforms.uPx.value = M.spark.uniforms.uPx.value = M.dust.uniforms.uPx.value = (css.h * dpr) / (2 * Math.tan((FOV * Math.PI) / 360));
   }
   function resize() { const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight); if (w === css.w && h === css.h && ready) return; css = { w, h }; applySize(); rebuild(); }
 
@@ -178,7 +189,7 @@ export function createTank(canvas) {
     const blob = (x, z, r, k) => { if (n < 24) blobs[n++].set(x, z, r, k); };
     for (const o of fish.values()) {
       const m = o.mesh; m.position.copy(o.pos); m.rotation.set(o.roll, o.yaw, o.pitch, 'YZX'); m.scale.setScalar(o.scale);
-      o.u.uPh.value = o.phase; o.u.uTurn.value = o.turn; o.u.uGo.value = o.go; o.u.uStyle.value = o.style; o.u.uFade.value = o.fade; m.visible = o.fade > 0.01;
+      o.u.uPh.value = o.phase; o.u.uTurn.value = o.turn; o.u.uGo.value = o.go; o.u.uStyle.value = o.style; o.u.uFade.value = o.fade; o.u.uRain.value = o.rain ? 1 : 0; m.visible = o.fade > 0.01;
       const h = (o.pos.y - floorY(o.pos.x, o.pos.z)) / dims.H; blob(o.pos.x + 0.02 * dims.H, o.pos.z, o.scale * 0.42 * (1 + h * 0.8), Math.max(0, 0.6 - h * 0.75) * o.fade);
     }
     for (const o of decor.values()) { const k = o.size / o.asp; o.mesh.position.set(o.pos.x, o.pos.y - 0.045 * o.size, o.pos.z); o.u.uLen.value = k; o.u.uStyle.value = o.sway ? 5 : 4; blob(o.pos.x, o.pos.z, k * 0.78, 0.8); }
@@ -190,7 +201,7 @@ export function createTank(canvas) {
   }
   function frame(t, dt) {
     if (!ready) resize();
-    U.uT.value = t; moveBubbles(t, Math.min(dt, 0.1)); sync();
+    U.uT.value = t; moveBubbles(t, Math.min(dt, 0.1)); moveSparks(Math.min(dt, 0.1)); sync();
     gl.setRenderTarget(cRT); gl.render(cScene, cCam);
     if (frameNo++ % 2 === 0) { // เงาสะท้อนใต้ผิวน้ำ
       const hid = world.children.filter((o) => o.userData.surf || o.userData.front); hid.forEach((o) => (o.visible = false)); bubM.visible = dustM.visible = false;
@@ -210,7 +221,8 @@ export function createTank(canvas) {
     removeFish: (id) => drop(fish, id),
     addDecor(id, image) { drop(decor, id); const o = { ...art(image, 0.55, true), pos: new T.Vector3(), size: 1, sway: false }; decor.set(id, o); return o; },
     removeDecor: (id) => drop(decor, id),
-    groundY, photo,
+    groundY, photo, spark,
+    bubble: (p, r = 0, big = 1) => spawn(p.x + (Math.random() - 0.5) * r, p.y + (Math.random() - 0.5) * r, p.z, big * dims.H * (0.004 + Math.random() ** 2 * 0.012)),
     addMachine(id, kind) { const m = makeMachine(kind, U); scene.add(m.root); const o = { m, pos: new T.Vector3(), yaw: 0, pitch: 0, size: 1, phase: 0, go: 0, hang: kind.startsWith('feeder') }; machines.set(id, o); return o; },
     removeMachine(id) { const o = machines.get(id); if (o) { scene.remove(o.m.root); o.m.dispose(); machines.delete(id); } },
     setCoins(a) { coins.count = Math.min(a.length, MAXC); for (let i = 0; i < coins.count; i++) { const c = a[i]; tmp.position.copy(c.pos); tmp.rotation.set(c.tilt ?? 0, c.rot ?? 0, 0, 'YXZ'); tmp.scale.setScalar(dims.H * (0.04 + 0.0012 * Math.min(c.value ?? 1, 16))); tmp.updateMatrix(); coins.setMatrixAt(i, tmp.matrix); } coins.instanceMatrix.needsUpdate = true; },

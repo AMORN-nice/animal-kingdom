@@ -2,6 +2,7 @@
 // หัวหันไปทาง +x (ปูหันหน้าเข้าหาผู้เล่น) เท้าอยู่ที่ y = 0 ยาวราว 1 หน่วย
 import * as T from '../../../vendor/three.module.min.js';
 import { COMMON } from './shaders.js';
+import { SHOW_KINDS } from './shows.js';
 
 const V = `uniform float uWob; varying vec3 vP,vN,vL; varying vec2 vUv;
 void main(){ vec3 p=position; float k=max(0.,.42-p.y); p.x+=sin(uWob+p.y*9.+p.z*4.)*k*.22*step(.0001,uWob); p.z+=cos(uWob*.8+p.y*8.+p.x*4.)*k*.18*step(.0001,uWob);
@@ -49,7 +50,8 @@ export function makeMachine(kind, U) {
   const eye = (x, y, z, r, fx, fz, to = root) => { ball(r, m(0xffffff, { shine: 0.9 }), x, y, z, 1, 1, 1, to); ball(r * 0.62, m(0x14181c, { shine: 1 }), x + fx * r * 0.52, y, z + fz * r * 0.52, 1, 1, 1, to); };
   let animate = () => {};
 
-  if (kind === 'snail') {
+  if (SHOW_KINDS[kind]) animate = SHOW_KINDS[kind]({ m, add, ball, part, box, limb, curve });
+  else if (kind === 'snail') {
     const skin = m(0xc9a56f, { b: 0x94713f, pat: 1, shine: 0.55 });
     ball(1, skin, -0.03, 0.07, 0, 0.52, 0.085, 0.17);
     add(limb(curve([0.2, 0.08, 0], [0.38, 0.12, 0], [0.47, 0.24, 0]), 0.13, 0.105), skin); ball(0.112, skin, 0.475, 0.255, 0);

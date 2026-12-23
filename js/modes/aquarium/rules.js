@@ -37,8 +37,8 @@ export const HELPERS = {
   robot: { name: 'หุ่นยนต์แม่เหล็ก', price: 600, speed: 0.18, reach: 0.28, size: 0.22, about: 'วิ่งเร็ว ดูดเหรียญรอบตัวได้หลายเหรียญ' },
   octopus: { name: 'หมึกน้อยมือไว', price: 1200, speed: 0.36, reach: 0.16, size: 0.24, swims: true, about: 'เร็วที่สุด ว่ายไปรับเหรียญได้ก่อนถึงพื้น' },
 };
-// โปรตีนเร่งโต: อายุเพิ่มทันทีเป็น % ของทั้งชีวิต ราคาเหรียญเท่ากับ %
-export const PROTEIN = [10, 30, 50].map((pct) => ({ pct, price: pct }));
+// โปรตีนเร่งโต: อายุเพิ่มทันทีเป็น % ของทั้งชีวิต ราคา 10 เหรียญต่อ 1%
+export const PROTEIN = [10, 30, 50].map((pct) => ({ pct, price: pct * 10 }));
 export const ready = (f) => f.age >= LIFE.sea;                              // ครบอายุ รอผู้เล่นปล่อยกลับทะเล
 export const grown = (f) => Math.min(100, Math.floor((f.age / LIFE.sea) * 100 + 1e-6));
 export function boost(s, id, pct) {
@@ -55,6 +55,22 @@ export function lesson(s) {
   if (s.fish.some(ready)) return 'release';
   return ['feed', 'coin', 'protein'].find((k) => !s.tut[k]) ?? 'grow';
 }
+// ของแต่งพิเศษ: ซื้อครั้งเดียว ขยับได้ ลากย้ายที่ได้ ไม่นับรวมกับของแต่งที่วาด size, tall = ส่วนของความสูงตู้
+export const SHOWS = {
+  clam: { name: 'หอยมุกยักษ์', price: 300, size: 0.24, tall: 0.6, about: 'อ้าปากโชว์มุก พ่นฟองเป็นระยะ' },
+  chest: { name: 'หีบสมบัติ', price: 800, size: 0.25, tall: 0.75, about: 'ฝาเปิดเองเห็นทองเต็มหีบ' },
+  castle: { name: 'ปราสาทใต้น้ำ', price: 2000, size: 0.4, tall: 1.1, about: 'หลังใหญ่ มีไฟในหน้าต่าง ธงโบกได้' },
+  volcano: { name: 'ภูเขาไฟใต้ทะเล', price: 5000, size: 0.38, tall: 0.65, about: 'ลาวาเรืองแสง พ่นประกายไฟเป็นช่วง ๆ' },
+  sub: { name: 'เรือดำน้ำสีเหลือง', price: 12000, size: 0.3, tall: 0.85, swims: true, about: 'แล่นไปมารอบตู้ด้วยตัวเอง' },
+};
+export function buyShow(s, k, at = {}) { const d = SHOWS[k]; if (!d || s.shows[k] || s.coins < d.price) return false; s.coins -= d.price; s.shows[k] = { u: 0, w: 0.5, ...at, out: true }; return true; }
+// เอฟเฟกต์ติดตัวปลาหนึ่งตัว อยู่จนปลากลับทะเล
+export const AURAS = {
+  bubble: { name: 'ฟองวิบวับ', price: 150, about: 'มีฟองลอยตามตัว' },
+  star: { name: 'ละอองดาว', price: 500, about: 'โปรยดาวสีทองไปตลอดทาง' },
+  rainbow: { name: 'รุ้งเรืองแสง', price: 1500, about: 'ตัวเหลือบแสงสีรุ้งไหลไปมา' },
+};
+export function buyAura(s, id, k) { const a = AURAS[k], f = s.fish.find((x) => x.id === id); if (!a || !f || f.aura === k || s.coins < a.price) return false; s.coins -= a.price; f.aura = k; return true; }
 export function buyFeeder(s) { const f = FEEDERS[s.feeder + 1]; if (!f || s.coins < f.price) return false; s.coins -= f.price; s.feeder++; return true; }
 export function buyHelper(s, k) { const h = HELPERS[k]; if (!h || s.helpers.includes(k) || s.coins < h.price) return false; s.coins -= h.price; s.helpers.push(k); return true; }
 /** เครื่องให้อาหารเดินเวลา คืน true เมื่อต้องโรย 1 เม็ด (หักอาหารให้แล้ว) falling = เม็ดที่ยังลอยอยู่ */
@@ -67,7 +83,7 @@ export function runFeeder(s, m, sec, falling = 0) {
 }
 export const stage = (age) => (age >= LIFE.old ? 'old' : age >= LIFE.adult ? 'adult' : 'young');
 export const STAGE_NAME = { young: 'วัยเด็ก', adult: 'โตเต็มวัย', old: 'วัยแก่' };
-export const newSave = () => ({ v: 1, coins: 40, gems: 0, food: 10, tier: 0, drawn: 0, fish: [], decor: [], loose: [], feeder: 0, helpers: [], tut: {} });
+export const newSave = () => ({ v: 1, coins: 40, gems: 0, food: 10, tier: 0, drawn: 0, fish: [], decor: [], loose: [], feeder: 0, helpers: [], shows: {}, tut: {} });
 export const newFish = (id, name, style, rarity = 0) => ({ id, name, style, rarity, age: 0, full: 80, drop: 8 });
 export const coinValue = (f) => Math.round(COIN[stage(f.age)].value * RARITY[f.rarity].coin);
 
