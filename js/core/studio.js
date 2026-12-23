@@ -2,6 +2,7 @@
 import { Board, COLORS, TIPS, MAX_LAYERS, stroke } from './board.js';
 import { wheel } from './wheel.js';
 import { zoomer } from './zoom.js';
+import { play } from './sound.js';
 import { bodyMask, cutOut, flipped, headSide, loadCanvas } from './sticker.js';
 import { openDialog, icon, esc, toast, calm } from './ui.js';
 
@@ -157,7 +158,7 @@ export function openStudio(o) {
       step = 2;
       // เดาทิศหัวให้ก่อน ถ้าผู้เล่นกดสลับเองแล้วให้ยึดตามนั้น
       if (fish && !pick.turned) pick.left = kind.sided && (board.sided ? board.side : board.face || (kind.guess ? headSide(shape.solid, shape.w, shape.h) : 1)) < 0;
-      const mark = fish && o.evaluate ? o.evaluate(board.flat(), { hand: board.hand, stamps: board.stamps, colors: board.used }, kind) : null, say = (s) => s.replace('ปลา', kind.noun);
+      const mark = fish && o.evaluate ? o.evaluate(board.flat(), { hand: board.hand, stamps: board.stamps, colors: board.used }, kind) : null, say = (s) => s.replace('ปลา', kind.noun); if (mark) play('rare', mark.rarity);
       top.innerHTML = `<h2>${fish ? kind.done : 'จะวางในตู้แบบไหนดี'}</h2>`;
       const seg = (key, items, cur) => `<div class="seg">${items.map(([v, n]) => `<button data-k="${key}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div>`;
       const next = document.createElement('div'); next.className = 'finish';

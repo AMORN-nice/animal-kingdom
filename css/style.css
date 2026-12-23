@@ -257,10 +257,10 @@ body:not(.at-home) #home{display:none}.at-home #game{visibility:hidden}
 .plate button{width:46px;height:46px;display:grid;place-items:center;border-radius:var(--cut);background:var(--paper);flex:none}.plate svg{width:28px;height:28px}
 .sheet form{display:grid;gap:14px;padding:6px 20px 20px}.sheet form .btn{justify-self:end}
 #btn-home{position:relative;width:42px;padding:0;justify-content:center}#btn-home::before{content:"";position:absolute;inset:-6px -4px}
-#plate{position:absolute;left:10px;top:12px;max-width:calc(100% - 78px);padding:2px 12px;border-radius:var(--cut);background:#fffdf6e0;font-size:14px;font-weight:700;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plate:empty{display:none}
+#plate{position:absolute;left:10px;top:12px;max-width:calc(100% - 126px);padding:2px 12px;border-radius:var(--cut);background:#fffdf6e0;font-size:14px;font-weight:700;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plate:empty{display:none}
 
 /* สอนเล่น ป้ายเพชร และโปรตีน */
-#btn-help{position:absolute;right:10px;top:8px;width:40px;height:40px;display:grid;place-items:center;border-radius:var(--cut);background:var(--paper)}#btn-help svg{width:26px;height:26px}#btn-help::before{content:"";position:absolute;inset:-4px}
+#btn-help,#btn-sound,#home-sound{position:absolute;right:10px;top:8px;width:40px;height:40px;display:grid;place-items:center;border-radius:var(--cut);background:var(--paper)}#btn-sound{right:58px}:is(#btn-help,#btn-sound,#home-sound) svg{width:26px;height:26px}:is(#btn-help,#btn-sound,#home-sound)::before{content:"";position:absolute;inset:-4px}
 #coach{position:absolute;left:50%;top:56px;translate:-50% 0;width:min(430px,calc(100% - 20px));display:flex;align-items:center;gap:10px;padding:7px 4px 8px 12px;border-radius:var(--cut);background:var(--sun);pointer-events:none}
 #coach>svg{width:38px;height:38px}#coach>div{flex:1}#coach small{display:block;font-size:14px;font-weight:700;line-height:1.4}#coach p{font-weight:700;line-height:1.45;text-wrap:balance}
 #coach button{width:44px;height:44px;display:grid;place-items:center;pointer-events:auto}#coach button svg{width:20px;height:20px}
@@ -277,8 +277,10 @@ body:not(.at-home) #home{display:none}.at-home #game{visibility:hidden}
 .doses .why{grid-column:1/-1;color:#a0301f;font-weight:600}
 .free{width:100%;margin-top:14px;font-size:18px}.free svg{width:28px;height:28px}
 .how{list-style:none;margin:0 0 16px;padding:0}.how li{display:flex;align-items:center;gap:14px;padding:9px 0}.how li>svg{width:44px;height:44px}.how h3{font-size:18px;line-height:1.5}.how p{color:var(--soft)}
-@media(orientation:landscape) and (max-height:480px){#coach{top:8px;width:min(430px,calc(100% - 120px))}.coached #plate{display:none}.coached #toast{top:calc(120px + var(--st))}}
+@media(orientation:landscape) and (max-height:480px){#coach{top:8px;width:min(430px,calc(100% - 214px))}.coached #plate{display:none}.coached #toast{top:calc(120px + var(--st))}}
 .pic.fx{display:grid;place-items:center;position:relative}.pic.fx svg{width:74%;height:74%}
 .pic.fx.bubble{background:radial-gradient(circle at 22% 24%,#e9fdff 0 6%,#0000 7%),radial-gradient(circle at 76% 18%,#e9fdff 0 4%,#0000 5%),radial-gradient(circle at 84% 74%,#e9fdff 0 7%,#0000 8%),radial-gradient(circle at 34% 86%,#e9fdff 0 4%,#0000 5%),linear-gradient(#2ba6b8,#0b6079)}
 .pic.fx.star{background:radial-gradient(circle at 20% 22%,#ffd84a 0 5%,#0000 12%),radial-gradient(circle at 80% 20%,#ffd84a 0 4%,#0000 10%),radial-gradient(circle at 84% 80%,#ffd84a 0 6%,#0000 13%),radial-gradient(circle at 26% 84%,#ffd84a 0 5%,#0000 11%),linear-gradient(#174a7c,#0b2a4b)}
 .pic.fx.rainbow{background:linear-gradient(120deg,#ff5a5a,#ffb13a,#ffe94a,#4fd06a,#3aa2ff,#a565ff)}
+#home-sound{top:auto;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));width:48px;height:48px}
+.switches{display:grid;gap:12px}.switch{justify-content:flex-start;width:100%;min-height:60px;font-size:18px}.switch i{margin-left:auto;width:58px;height:32px;border-radius:17px;background:#a9b8bd;position:relative}.switch i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:translate .15s}.switch[aria-checked=true] i{background:#2f9e5b}.switch[aria-checked=true] i::after{translate:26px 0}.switch b{width:2.4em;text-align:right}

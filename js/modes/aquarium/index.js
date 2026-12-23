@@ -8,6 +8,7 @@ import { KINDS, demo } from './kinds.js';
 import { openShop, openBook, openFishCard, openPicker, openHow } from './panels.js';
 import { createCoach } from './coach.js';
 import { CYCLE } from './shows.js';
+import { play } from '../../core/sound.js';
 import { openStudio } from '../../core/studio.js';
 import { flipped, loadCanvas, recut } from '../../core/sticker.js';
 import { store, persistent } from '../../core/store.js';
@@ -82,7 +83,7 @@ export async function start() {
     const { g, f, goal } = o, hungry = f.full < R.HUNGRY, { H, D } = dims, walk = f.style === WALK && !o.bye, drift = f.style === FLOAT;
     if (o.fall) { // ตกลงน้ำตอนปล่อยใหม่
       const was = g.pos.y; o.v += dt * H * 1.1; g.pos.y -= o.v * dt;
-      if (was > dims.level && g.pos.y <= dims.level) { tank.burst({ x: g.pos.x, y: dims.level - 0.05 * H, z: g.pos.z }, 46); o.v *= 0.4; }
+      if (was > dims.level && g.pos.y <= dims.level) { tank.burst({ x: g.pos.x, y: dims.level - 0.05 * H, z: g.pos.z }, 46); play('splash'); o.v *= 0.4; }
       if (g.pos.y < dims.level) o.v -= o.v * 3.2 * dt;
       if (g.pos.y < 0.62 * H) { o.fall = 0; o.v = 0; spot(o); }
       g.phase += dt * 14; return;
@@ -91,12 +92,12 @@ export async function start() {
     if (o.bye) {
       o.bye += dt;
       if (o.bye < 5) { goal.x = 0; goal.y = 0.55 * H; goal.z = -0.12 * D; sp = o.bye < 2.2 ? 1.6 : 0; if (o.bye > 2.2) g.roll = Math.sin(o.bye * 9) * 0.3; }
-      else { g.roll *= 0.9; goal.y = H * 1.3; goal.x = g.pos.x + (o.right ? 0.8 : -0.8); sp = 2.2; if (!o.splash && g.pos.y > dims.level * 0.93) { o.splash = 1; tank.burst(g.pos, 40); } }
+      else { g.roll *= 0.9; goal.y = H * 1.3; goal.x = g.pos.x + (o.right ? 0.8 : -0.8); sp = 2.2; if (!o.splash && g.pos.y > dims.level * 0.93) { o.splash = 1; play('splash'); tank.burst(g.pos, 40); } }
     } else {
       if (f.full < 90) {
         let best = 1e9;
         for (const p of pellets) if (!p.gone && (!p.for || p.for === f.id || !kept(p) || !act.has(p.for))) { const d = Math.hypot(p.pos.x - g.pos.x, walk ? Math.max(0, p.pos.y - g.pos.y - g.h * g.scale - 0.05 * H) : p.pos.y - g.pos.y, p.pos.z - g.pos.z); if (d < best) { best = d; eat = p; } }
-        if (eat) { goal.x = eat.pos.x; goal.y = eat.pos.y; goal.z = eat.pos.z; sp = CHASE[f.style] ?? 1.7; if (best < 0.42 * g.scale) { eat.gone = true; R.feed(f); tank.burst(g.pos, 3); spot(o); hud(); } }
+        if (eat) { goal.x = eat.pos.x; goal.y = eat.pos.y; goal.z = eat.pos.z; sp = CHASE[f.style] ?? 1.7; if (best < 0.42 * g.scale) { eat.gone = true; R.feed(f); play('eat'); tank.burst(g.pos, 3); spot(o); hud(); } }
       }
       o.wait -= dt;
       if (!eat && (o.wait < 0 || (Math.hypot(goal.x - g.pos.x, walk ? 0 : goal.y - g.pos.y, goal.z - g.pos.z) < 0.25 && (!walk || (o.rest -= dt) < 0)))) spot(o);
@@ -128,7 +129,7 @@ export async function start() {
   const tag = (cls, html) => { const e = document.createElement('div'); e.className = 'tag ' + cls; e.innerHTML = html; $('tags').append(e); return e; };
   const place = (e, x, y) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
   const earn = (c) => {
-    c.got = true; s.coins += c.value; learnt('coin'); const p = tank.project(c.pos), e = tag('gain', `+${c.value}`); place(e, p.x - 14, p.y - 30);
+    c.got = true; s.coins += c.value; learnt('coin'); play('coin', c.value); const p = tank.project(c.pos), e = tag('gain', `+${c.value}`); place(e, p.x - 14, p.y - 30);
     e.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -60px' }], { duration: 900, easing: 'ease-out' }).onfinish = () => e.remove();
   };
   const learnt = (k) => { if (s.tut && !s.tut[k]) { s.tut[k] = 1; save(); } };
@@ -136,7 +137,7 @@ export async function start() {
     if (!R.boost(s, id, pct)) return; const o = act.get(id), p = tank.project(o.g.pos), e = tag('grew', `${icon('up')}โตขึ้น ${pct}%`);
     place(e, clamp(p.x - e.offsetWidth / 2, 6, $('tags').clientWidth - e.offsetWidth - 6), Math.max(40, p.y - 20)); setTimeout(() => e.remove(), 1600);
     if (!calm()) e.animate([{ opacity: 1, translate: '0 0' }, { opacity: 1, translate: '0 -30px', offset: 0.7 }, { opacity: 0, translate: '0 -44px' }], { duration: 1600, easing: 'ease-out' });
-    tank.burst(o.g.pos, 26); learnt('protein'); hud(); save();
+    tank.burst(o.g.pos, 26); play('grow'); learnt('protein'); hud(); save();
   };
   const grab = (x, y) => {
     let n = 0;
@@ -215,7 +216,7 @@ export async function start() {
     for (const o of stand.values()) {
       const { g, k } = o, was = o.p % CYCLE; o.p += dt; g.phase = o.p; o.fizz -= dt; const now = o.p % CYCLE, at = (y, x = 0) => ({ x: g.pos.x + x, y: g.pos.y + y * g.size, z: g.pos.z + 0.1 * g.size });
       if (k === 'sub') { cruise(o, dt); if (o.fizz < 0) { o.fizz = 0.22; tank.bubble(at(0.3, -Math.cos(g.yaw) * 0.55 * g.size), 0.08 * g.size); } }
-      else if (k === 'clam' || k === 'chest') { if (was < 1.4 && now >= 1.4) tank.burst(at(0.5), k === 'chest' ? 30 : 16); }
+      else if (k === 'clam' || k === 'chest') { if (was < 1.4 && now >= 1.4) { tank.burst(at(0.5), k === 'chest' ? 30 : 16); play('bubbles'); } }
       else if (k === 'volcano' && o.fizz < 0) { const hot = now < 2.6; o.fizz = hot ? 0.035 : 0.3; if (hot) tank.spark(at(0.6), 0.08 * g.size, true); if (!hot || Math.random() < 0.3) tank.bubble(at(0.62), 0.12 * g.size); }
     }
     for (const o of act.values()) {
@@ -273,7 +274,7 @@ export async function start() {
   const rescue = () => { if (R.rescue(s)) { toast('เหรียญไม่พอซื้ออาหาร รับอาหารฟรี 5 เม็ด'); hud(); save(); return true; } return false; };
   const sprinkle = (x, y) => {
     if (s.food <= 0 && !rescue()) { setFeeding(false); toast('อาหารหมดแล้ว ซื้อเพิ่มได้ที่ร้านค้า'); return; }
-    learnt('feed'); s.food--; const z = -rnd(0.12, 0.35) * dims.D, p = tank.unproject(x, y, z);
+    learnt('feed'); play('plop'); s.food--; const z = -rnd(0.12, 0.35) * dims.D, p = tank.unproject(x, y, z);
     p.x = clamp(p.x, -0.46 * dims.W, 0.46 * dims.W); p.y = clamp(p.y, tank.floorY(p.x, z) + 0.1 * dims.H, dims.level - 0.02 * dims.H);
     const low = s.fish.reduce((a, b) => (a && a.full <= b.full ? a : b), null); // ตัวเดินที่หิวที่สุดได้จองเม็ดนี้ ไม่งั้นปลาจะกินหมดก่อนถึงพื้น
     pellets.push({ pos: p, for: low?.style === WALK && low.full < R.FEED_AT ? low.id : undefined, age: 0, gone: false, k: Math.random() * 6 }); hud(); save();
@@ -311,10 +312,10 @@ export async function start() {
 
   // ---- กลับทะเล ----
   function farewell(o) {
-    if (!o || o.bye) return; o.bye = 0.01; o.fall = 0; o.tag?.remove(); o.tag = tag('bye', 'ลาก่อนนะ');
+    if (!o || o.bye) return; o.bye = 0.01; o.fall = 0; o.tag?.remove(); o.tag = tag('bye', 'ลาก่อนนะ'); play('bye');
   }
   function gone(o) {
-    const { f } = o, g = R.depart(s, f.id); if (g) learnt('release'); dropFish(f.id); hud(); save(); bookMark(f.id).catch(() => {});
+    const { f } = o, g = R.depart(s, f.id); if (g) { learnt('release'); play('gem'); } dropFish(f.id); hud(); save(); bookMark(f.id).catch(() => {});
     toast(g ? `${f.name} กลับทะเลแล้ว ฝากเพชรไว้ให้ ${g} เม็ด` : `${f.name} กลับทะเลแล้ว รูปยังอยู่ในสมุดปลา`, 4500);
   }
 
@@ -341,7 +342,7 @@ export async function start() {
     if (s.decor.length >= cap) return toast(`ตู้นี้วางของได้ ${cap} ชิ้น แตะของในตู้เพื่อเอาออกได้`);
     const r = await studio('decor', {}); if (!r) return;
     const d = { id: uid(), u: rnd(-0.3, 0.3), w: rnd(0.25, 0.5), size: r.size, sway: r.sway }, img = r.canvas.toDataURL('image/png');
-    s.decor.push(d); imgs.set(d.id, img); putDecor(d, r.canvas); const g = props.get(d.id); tank.burst({ x: g.pos.x, y: g.pos.y + g.size * 0.5, z: g.pos.z }, 24);
+    s.decor.push(d); imgs.set(d.id, img); putDecor(d, r.canvas); play('splash'); const g = props.get(d.id); tank.burst({ x: g.pos.x, y: g.pos.y + g.size * 0.5, z: g.pos.z }, 24);
     toast('ลากเพื่อย้ายที่ได้'); await db.set('img:' + d.id, img).catch(() => {}); save();
   };
   $('btn-feed').onclick = () => {
@@ -350,17 +351,17 @@ export async function start() {
   };
   $('btn-help').onclick = () => { setFeeding(false); openHow(R, () => { s.tut = {}; save(); }); };
   $('btn-shop').onclick = () => { setFeeding(false); if (R.lesson(s) === 'end') s.tut = null; openShop(s, R, {
-    onFood: () => { if (R.buyFood(s)) { hud(); save(); } },
-    onFeeder: () => { if (R.buyFeeder(s)) { mount(); feeder.g.go = 1; hud(); save(); toast(`ติดตั้ง${R.FEEDERS[s.feeder].name}แล้ว`); } },
-    onHelper: (k) => { if (R.buyHelper(s, k)) { hire(k); hud(); save(); toast(`${R.HELPERS[k].name}มาช่วยเก็บเหรียญแล้ว`); } },
+    onFood: () => { if (R.buyFood(s)) { play('buy'); hud(); save(); } },
+    onFeeder: () => { if (R.buyFeeder(s)) { play('buy'); mount(); feeder.g.go = 1; hud(); save(); toast(`ติดตั้ง${R.FEEDERS[s.feeder].name}แล้ว`); } },
+    onHelper: (k) => { if (R.buyHelper(s, k)) { play('buy'); hire(k); hud(); save(); toast(`${R.HELPERS[k].name}มาช่วยเก็บเหรียญแล้ว`); } },
     onProtein: (pct) => { const l = s.fish.filter((f) => !R.ready(f) && !act.get(f.id)?.bye); if (l.length) openPicker(l, imgs, `ให้โปรตีน ${pct}% กับตัวไหน`, (f) => `โตแล้ว ${R.grown(f)}%`, (id) => grow(id, pct)); },
     onShow: (k) => {
-      if (s.shows[k]) s.shows[k].out = true; else if (!R.buyShow(s, k, freeSpot())) return;
+      if (s.shows[k]) { s.shows[k].out = true; play('splash'); } else if (R.buyShow(s, k, freeSpot())) play('buy'); else return;
       stage(k); const { g } = stand.get(k); tank.burst({ x: g.pos.x, y: g.pos.y + g.size * 0.4, z: g.pos.z }, 40); hud(); save(); toast(R.SHOWS[k].swims ? `${R.SHOWS[k].name}ออกแล่นแล้ว` : `วาง${R.SHOWS[k].name}แล้ว ลากเพื่อย้ายที่ได้`);
     },
-    onAura: (k) => { const l = s.fish.filter((f) => f.aura !== k && !act.get(f.id)?.bye); if (!l.length) return toast(`ปลาทุกตัวมี${R.AURAS[k].name}แล้ว`); openPicker(l, imgs, `ใส่${R.AURAS[k].name}ให้ตัวไหน`, (f) => (f.aura ? `เปลี่ยนแทน${R.AURAS[f.aura].name}` : 'ยังไม่มีเอฟเฟกต์'), (id) => { if (R.buyAura(s, id, k)) { tank.burst(act.get(id).g.pos, 26); hud(); save(); toast(`ใส่${R.AURAS[k].name}แล้ว`); } }); },
+    onAura: (k) => { const l = s.fish.filter((f) => f.aura !== k && !act.get(f.id)?.bye); if (!l.length) return toast(`ปลาทุกตัวมี${R.AURAS[k].name}แล้ว`); openPicker(l, imgs, `ใส่${R.AURAS[k].name}ให้ตัวไหน`, (f) => (f.aura ? `เปลี่ยนแทน${R.AURAS[f.aura].name}` : 'ยังไม่มีเอฟเฟกต์'), (id) => { if (R.buyAura(s, id, k)) { play('buy'); tank.burst(act.get(id).g.pos, 26); hud(); save(); toast(`ใส่${R.AURAS[k].name}แล้ว`); } }); },
     photo,
-    onUpgrade: () => { if (!R.upgrade(s)) return; tank.build(s.tier, R.TIERS[s.tier].size); relayout(); hud(); save(); toast(`ได้${R.TIERS[s.tier].name}แล้ว เลี้ยงปลาได้ ${R.TIERS[s.tier].fish} ตัว`, 4000); },
+    onUpgrade: () => { if (!R.upgrade(s)) return; play('fanfare'); tank.build(s.tier, R.TIERS[s.tier].size); relayout(); hud(); save(); toast(`ได้${R.TIERS[s.tier].name}แล้ว เลี้ยงปลาได้ ${R.TIERS[s.tier].fish} ตัว`, 4000); },
   }); };
   $('btn-book').onclick = async () => { setFeeding(false); openBook((await db.all('book:').catch(() => [])) ?? [], R); };
 
@@ -407,7 +408,7 @@ export async function start() {
       steer(o, dt);
       if (o.bye > 5 && (o.g.pos.y > dims.H * 1.1 || o.bye > 11)) { gone(o); continue; }
       const say = o.bye ? 'bye' : R.ready(o.f) ? 'ready' : o.f.full < R.HUNGRY ? 'hungry' : ''; // ป้ายเหนือตัว เพชรสำคัญกว่าหิว
-      if (!o.bye && say !== (o.say ?? '')) { o.tag?.remove(); o.tag = !say ? null : say === 'ready' ? tag('ready', icon('gem')) : tag('hungry', `${icon('food')}หิวแล้ว`); if (say === 'ready') tank.burst(o.g.pos, 20); }
+      if (!o.bye && say !== (o.say ?? '')) { o.tag?.remove(); o.tag = !say ? null : say === 'ready' ? tag('ready', icon('gem')) : tag('hungry', `${icon('food')}หิวแล้ว`); if (say === 'ready') tank.burst(o.g.pos, 20); if (say) play(say); }
       o.say = say;
       if (o.tag) { const p = tank.project(o.g.pos); const w = o.tag.offsetWidth; const x = clamp(p.x - w / 2, 6, $('tags').clientWidth - w - 6), y = Math.max(coach.bottom(), p.y - o.g.h * o.g.scale * p.s - (say === 'ready' ? 40 : 50)); place(o.tag, x, y); o.tagAt = [x + w / 2, y + 26]; }
     }

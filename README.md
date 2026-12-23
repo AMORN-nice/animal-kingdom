@@ -7,4 +7,5 @@
 - ปรับราคา อายุปลา เหรียญ เพชร: `js/modes/aquarium/rules.js`
 - ชิ้นส่วนปลาสำเร็จรูป: `js/modes/aquarium/parts.js`
 - แบบของสัตว์ (ว่าย ลอย เดิน เลื้อย) พร้อมโครงจางและชิ้นส่วนของแต่ละแบบ: `js/modes/aquarium/kinds.js`
+- เสียงและเพลง (สร้างสด ไม่มีไฟล์เสียง): `js/core/sound.js`
 - เพิ่มโหมดใหม่: สร้างโฟลเดอร์ใน `js/modes/` ที่มี `index.js` (export `start()`) กับ `cover.js` (ภาพบนหน้าแรก) แล้วลงทะเบียนใน `js/main.js` หน้าแรก (`js/core/home.js`) จะแสดงให้เอง
