@@ -37,6 +37,24 @@ export const HELPERS = {
   robot: { name: 'หุ่นยนต์แม่เหล็ก', price: 600, speed: 0.18, reach: 0.28, size: 0.22, about: 'วิ่งเร็ว ดูดเหรียญรอบตัวได้หลายเหรียญ' },
   octopus: { name: 'หมึกน้อยมือไว', price: 1200, speed: 0.36, reach: 0.16, size: 0.24, swims: true, about: 'เร็วที่สุด ว่ายไปรับเหรียญได้ก่อนถึงพื้น' },
 };
+// โปรตีนเร่งโต: อายุเพิ่มทันทีเป็น % ของทั้งชีวิต ราคาเหรียญเท่ากับ %
+export const PROTEIN = [10, 30, 50].map((pct) => ({ pct, price: pct }));
+export const ready = (f) => f.age >= LIFE.sea;                              // ครบอายุ รอผู้เล่นปล่อยกลับทะเล
+export const grown = (f) => Math.min(100, Math.floor((f.age / LIFE.sea) * 100 + 1e-6));
+export function boost(s, id, pct) {
+  const p = PROTEIN.find((x) => x.pct === pct), f = s.fish.find((x) => x.id === id);
+  if (!p || !f || ready(f) || s.coins < p.price) return false;
+  s.coins -= p.price; f.age = Math.min(LIFE.sea, f.age + (pct / 100) * LIFE.sea); return true;
+}
+/** บทเรียนที่กำลังสอน s.tut: null = ปิด, object = ทำอะไรไปแล้วบ้าง */
+export const LESSONS = ['draw', 'feed', 'coin', 'protein', 'grow', 'release'];
+export function lesson(s) {
+  if (!s.tut) return null;
+  if (s.tut.release) return 'end';
+  if (!s.fish.length) return 'draw';
+  if (s.fish.some(ready)) return 'release';
+  return ['feed', 'coin', 'protein'].find((k) => !s.tut[k]) ?? 'grow';
+}
 export function buyFeeder(s) { const f = FEEDERS[s.feeder + 1]; if (!f || s.coins < f.price) return false; s.coins -= f.price; s.feeder++; return true; }
 export function buyHelper(s, k) { const h = HELPERS[k]; if (!h || s.helpers.includes(k) || s.coins < h.price) return false; s.coins -= h.price; s.helpers.push(k); return true; }
 /** เครื่องให้อาหารเดินเวลา คืน true เมื่อต้องโรย 1 เม็ด (หักอาหารให้แล้ว) falling = เม็ดที่ยังลอยอยู่ */
@@ -49,16 +67,17 @@ export function runFeeder(s, m, sec, falling = 0) {
 }
 export const stage = (age) => (age >= LIFE.old ? 'old' : age >= LIFE.adult ? 'adult' : 'young');
 export const STAGE_NAME = { young: 'วัยเด็ก', adult: 'โตเต็มวัย', old: 'วัยแก่' };
-export const newSave = () => ({ v: 1, coins: 40, gems: 0, food: 10, tier: 0, drawn: 0, fish: [], decor: [], loose: [], feeder: 0, helpers: [] });
+export const newSave = () => ({ v: 1, coins: 40, gems: 0, food: 10, tier: 0, drawn: 0, fish: [], decor: [], loose: [], feeder: 0, helpers: [], tut: {} });
 export const newFish = (id, name, style, rarity = 0) => ({ id, name, style, rarity, age: 0, full: 80, drop: 8 });
 export const coinValue = (f) => Math.round(COIN[stage(f.age)].value * RARITY[f.rarity].coin);
 
-/** เดินเวลาปลาหนึ่งตัว คืน { coin, leave } */
+/** เดินเวลาปลาหนึ่งตัว คืน { coin, ready } ตัวที่ครบอายุแล้วไม่หิวเพิ่ม และไม่ให้เหรียญ */
 export function tick(f, sec, canDrop = true) {
+  if (ready(f)) return { coin: 0, ready: true };
   f.age += sec / SEC_PER_DAY;
   f.full = Math.max(0, f.full - (100 / FULL_SECONDS) * sec);
-  const ev = { coin: 0, leave: f.age >= LIFE.sea };
-  if (f.full >= HUNGRY && canDrop && !ev.leave) {
+  const ev = { coin: 0, ready: ready(f) };
+  if (f.full >= HUNGRY && canDrop && !ev.ready) {
     f.drop -= sec;
     if (f.drop <= 0) { f.drop = COIN[stage(f.age)].every * (0.8 + Math.random() * 0.4); ev.coin = coinValue(f); }
   }
@@ -77,7 +96,7 @@ export function addFish(s, f) { if (!canDraw(s)) return false; s.coins -= fishPr
 /** ปลาออกจากตู้ ได้เพชรเฉพาะตัวที่อยู่ครบอายุ */
 export function depart(s, id) {
   const i = s.fish.findIndex((f) => f.id === id); if (i < 0) return 0;
-  const [f] = s.fish.splice(i, 1), g = f.age >= LIFE.sea ? RARITY[f.rarity].gems : 0;
+  const [f] = s.fish.splice(i, 1), g = ready(f) ? RARITY[f.rarity].gems : 0;
   s.gems += g; return g;
 }
 export function upgrade(s) { const t = TIERS[s.tier + 1]; if (!t || s.gems < t.gems) return false; s.gems -= t.gems; s.tier++; return true; }

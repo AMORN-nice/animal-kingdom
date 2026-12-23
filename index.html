@@ -31,6 +31,9 @@
   <symbol id="i-minus" viewBox="0 0 48 48"><path d="M11 24c9-1 17-1 26 0" stroke-width="5"/></symbol>
   <symbol id="i-home" viewBox="0 0 48 48"><path d="M10 22c0 7 0 13 1 20 9 1 17 1 26 0 1-7 1-13 1-20" fill="#fff"/><path d="M4 25C11 18 17 12 24 6c7 6 13 12 20 19" stroke-width="4.5" stroke="#d5382a"/><path d="M20 42c-1-12 9-12 8 0" fill="#ffc21f"/></symbol>
   <symbol id="i-pencil" viewBox="0 0 48 48"><path d="M8 40l3-11L32 8c4-1 8 3 8 7L19 37z" fill="#ffc21f"/><path d="M27 13l8 8M11 29l8 8"/></symbol>
+  <symbol id="i-protein" viewBox="0 0 48 48"><path d="M10 17c9-2 19-2 28 0 2 9 2 17 0 26-9 2-19 2-28 0-2-9-2-17 0-26z" fill="#7cc84a"/><path d="M8 7c11-2 21-2 32 0l1 10c-11-2-23-2-34 0z" fill="#23323a"/><path d="M24 38V25M17 31l7-7 7 7" stroke="#fff" stroke-width="4.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 48 48"><path d="M24 5c12 0 19 8 19 19s-8 19-19 19S5 35 5 24 12 5 24 5z" fill="#fff"/><path d="M24 13v12l8 5" stroke-width="3.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 48 48"><path d="M15 17c0-14 20-13 19-1-1 7-10 7-10 15M24 40v.5" stroke-width="6"/></symbol>
   <symbol id="i-hand" viewBox="0 0 32 32"><path d="M16 3v26M3 16h26M12 7l4-4 4 4M12 25l4 4 4-4M7 12l-4 4 4 4M25 12l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-plus" viewBox="0 0 48 48"><path d="M11 24c9-1 17-1 26 0M24 11c-1 9-1 17 0 26" stroke-width="5"/></symbol>
   <symbol id="i-mirror" viewBox="0 0 48 48"><path d="M24 7v34" stroke-dasharray="5 5"/><path d="M18 13v22L5 35z" fill="#19b5b0"/><path d="M30 13v22l13 0z" fill="#fff"/></symbol>
@@ -53,6 +56,8 @@
     <canvas id="tank" aria-label="ตู้ปลา"></canvas>
     <div id="tags"></div>
     <p id="plate"></p>
+    <button id="btn-help" aria-label="สอนเล่น" title="สอนเล่น"><svg><use href="#i-help"/></svg></button>
+    <div id="coach" hidden><svg><use/></svg><div><small></small><p role="status"></p></div><button aria-label="ปิดการสอน" title="ปิดการสอน"><svg><use href="#i-close"/></svg></button></div>
     <p id="hint" hidden></p>
     <div id="loading"><svg><use href="#i-fish"/></svg><span>กำลังเติมน้ำใส่ตู้</span></div>
   </main>
