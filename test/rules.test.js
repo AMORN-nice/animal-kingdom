@@ -26,10 +26,15 @@ test('ปลาครบอายุรออยู่ในตู้จนก�
   assert.equal(f.full, 60); assert.equal(R.grown(f), 100); assert.equal(R.depart(s, 'a'), 3);
 });
 test('โปรตีนเร่งโต: ราคา 100 300 500 โตขึ้นตาม % ไม่เกินเต็มอายุ', () => {
-  const s = { ...R.newSave(), coins: 1000 }, f = R.newFish('a'); s.fish.push(f);
+  const s = { ...R.newSave(), coins: 1000, tut: null }, f = R.newFish('a'); s.fish.push(f);
   let g = 0, c = 1000; for (const p of [10, 30, 50]) { assert.ok(R.boost(s, 'a', p)); g += p; c -= p * 10; assert.equal(R.grown(f), g); assert.equal(s.coins, c); }
   assert.equal(R.boost(s, 'a', 30), false); assert.equal(s.coins, 100); assert.equal(R.boost(s, 'a', 20), false); assert.equal(R.boost(s, 'x', 10), false);
   assert.ok(R.boost(s, 'a', 10)); assert.ok(R.ready(f)); assert.equal(f.age, R.LIFE.sea); s.coins = 99; assert.equal(R.boost(s, 'a', 10), false); assert.equal(s.coins, 99);
+});
+test('โปรตีนครั้งแรกในบทสอนฟรี ครั้งเดียวต่อเซฟ', () => {
+  const s = { ...R.newSave(), coins: 5 }; s.fish.push(R.newFish('a')); assert.ok(R.boost(s, 'a', 50)); assert.equal(s.coins, 5); assert.equal(R.grown(s.fish[0]), 50);
+  assert.equal(R.boost(s, 'a', 10), false); s.tut = {}; assert.equal(R.boost(s, 'a', 10), false); // เปิดบทสอนซ้ำไม่ได้ฟรีอีก
+  const t = { ...R.newSave(), coins: 5, tut: null }; t.fish.push(R.newFish('a')); assert.equal(R.boost(t, 'a', 10), false);
 });
 test('ของแต่งพิเศษซื้อได้ชิ้นละครั้ง เอฟเฟกต์ซื้อให้ปลาทีละตัว เหรียญไม่ติดลบ', () => {
   const s = { ...R.newSave(), coins: 1100 }; assert.ok(R.buyShow(s, 'clam')); assert.equal(R.buyShow(s, 'clam'), false); assert.ok(R.buyShow(s, 'chest')); assert.equal(s.coins, 0); assert.equal(R.buyShow(s, 'castle'), false);

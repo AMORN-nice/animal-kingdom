@@ -303,7 +303,7 @@ export async function start() {
     if (e.pointerId !== ptr?.id) return; const p = ptr; ptr = null;
     if ((p.decor || p.show) && p.moved) return save();
     if (n !== 'pointerup' || p.moved || p.got || p.fed) return;
-    if (p.fish) { const f = p.fish.f; openFishCard(f, imgs.get(f.id), R, { coins: s.coins, onProtein: (pct) => grow(f.id, pct), onRelease: () => farewell(act.get(f.id)), onTurn: () => turnFish(f) }); }
+    if (p.fish) { const f = p.fish.f; openFishCard(f, imgs.get(f.id), R, { coins: s.coins, cost: (p) => R.doseCost(s, p), onProtein: (pct) => grow(f.id, pct), onRelease: () => farewell(act.get(f.id)), onTurn: () => turnFish(f) }); }
     else if (p.decor) decorCard(p.decor);
     else if (p.show) showCard(p.show);
   });
